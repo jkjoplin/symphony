@@ -10,7 +10,7 @@ import { loadWorkflow, watchWorkflow } from '../workflow/index.js';
 import type { Issue } from '../tracker/index.js';
 import { fetchCandidateIssues, fetchIssueStatesByIds, fetchIssuesByStates } from '../tracker/index.js';
 import { createForIssue, runBeforeRunHook, runAfterRunHook, removeWorkspace, sanitizeWorkspaceKey } from '../workspace/index.js';
-import { createAdapter } from '../agents/index.js';
+import { createAdapter, ClaudeAdapter, CodexAdapter } from '../agents/index.js';
 import type { AgentAdapter, AgentSession, AgentEvent } from '../agents/index.js';
 import { buildPrompt, buildContinuationPrompt } from '../prompt/index.js';
 import { renderDashboard, startHttpServer } from '../status/index.js';
@@ -284,6 +284,22 @@ export class Orchestrator {
     this.runWorker(issue, attempt).catch(() => {});
   }
 
+  /** Return the appropriate adapter for an issue, honouring agent:* labels. */
+  private adapterForIssue(issue: Issue): AgentAdapter {
+    const agentLabel = issue.labels.find((l) => l.startsWith('agent:'));
+    if (!agentLabel) return this.adapter; // default from WORKFLOW.md
+
+    switch (agentLabel) {
+      case 'agent:claude':
+        return new ClaudeAdapter(this.config.claude);
+      case 'agent:codex':
+        return new CodexAdapter(this.config.codex);
+      default:
+        logger.warn(`Unknown agent label "${agentLabel}" on ${issue.identifier} — using default`);
+        return this.adapter;
+    }
+  }
+
   // ── Worker ────────────────────────────────────────────────────────
 
   private async runWorker(issue: Issue, attempt: number | null): Promise<void> {
@@ -298,8 +314,12 @@ export class Orchestrator {
       // Before run hook
       runBeforeRunHook(workspace.path, this.config.hooks);
 
-      // Start agent session
-      session = await this.adapter.startSession({
+      // Start agent session — honour per-issue agent:* labels
+      const issueAdapter = this.adapterForIssue(issue);
+      if (issueAdapter !== this.adapter) {
+        logger.info(`Using per-issue adapter "${issueAdapter.name}" for ${issue.identifier}`, ctx);
+      }
+      session = await issueAdapter.startSession({
         workspace: workspace.path,
         issueIdentifier: issue.identifier,
         issueTitle: issue.title,
