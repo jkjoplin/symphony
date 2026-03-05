@@ -1,0 +1,25 @@
+{
+  "name": "symphony-typescript",
+  "version": "0.1.0",
+  "description": "Symphony — AI agent orchestration service for Linear issues",
+  "main": "dist/index.js",
+  "bin": {
+    "symphony": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "gray-matter": "^4.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3"
+  },
+  "license": "Apache-2.0"
+}
