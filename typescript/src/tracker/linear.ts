@@ -91,8 +91,8 @@ query CandidateIssues($projectSlug: String!, $states: [String!]!, $after: String
 
 const ISSUES_BY_IDS_QUERY = `
 query IssuesByIds($ids: [ID!]!) {
-  nodes(ids: $ids) {
-    ... on Issue {
+  issues(filter: { id: { in: $ids } }) {
+    nodes {
       id
       identifier
       title
@@ -215,7 +215,8 @@ export async function fetchIssueStatesByIds(
   if (ids.length === 0) return [];
 
   const result = await graphql(config, ISSUES_BY_IDS_QUERY, { ids });
-  const nodes = ((result.data as Record<string, unknown>)?.nodes || []) as Array<Record<string, unknown>>;
+  const issuesData = (result.data as Record<string, unknown>)?.issues as Record<string, unknown>;
+  const nodes = (issuesData?.nodes || []) as Array<Record<string, unknown>>;
 
   return nodes.filter((n) => n && n.id).map(normalizeIssue);
 }
