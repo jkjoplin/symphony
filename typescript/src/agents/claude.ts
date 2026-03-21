@@ -47,6 +47,7 @@ class ClaudeSession implements AgentSession {
     const args: string[] = [
       '--output-format', 'stream-json',
       '--verbose',
+      '--permission-mode', 'bypassPermissions',
     ];
 
     // Add model if specified
