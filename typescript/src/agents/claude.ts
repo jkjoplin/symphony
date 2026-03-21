@@ -67,7 +67,7 @@ class ClaudeSession implements AgentSession {
 
     this.proc = spawn(cmd, args, {
       cwd: this.agentConfig.workspace,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env },
     });
 
